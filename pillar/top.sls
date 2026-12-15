@@ -3,3 +3,4 @@ base:
     - match: grain
     - workday
     - workday_overrides
+    - workday_beacons
