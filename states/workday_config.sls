@@ -6,6 +6,7 @@ workday_config_dir:
   file.directory:
     - name: {{ app.get('config_dir', '/tmp/workday') }}
     - mode: '0755'
+    - makedirs: True
 
 workday_config_file:
   file.managed:
