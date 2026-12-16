@@ -115,7 +115,7 @@ def beacon(config):
     if state is None or state["key"] != repr(sorted(files.items(), key=str)):
         close()
         state = __context__["workday_inotify"] = _setup(files)
-    ret, seen = [], set()
+    ret, merged = [], {}
     try:
         data = os.read(state["fd"], 65536)
     except BlockingIOError:
@@ -129,9 +129,15 @@ def beacon(config):
         changes = state["wanted"].get(directory, {}).get(name)
         if not changes:
             continue
-        for bit, change in changes.items():
-            if mask & bit and (name, change) not in seen:
-                seen.add((name, change))
-                path = os.path.join(directory, name)
-                ret.append({"tag": path, "path": path, "change": change, change: True})
+        path = os.path.join(directory, name)
+        hit = [change for bit, change in changes.items() if mask & bit]
+        if hit:
+            merged.setdefault(path, set()).update(hit)
+    for path, hit in merged.items():
+        # One event per path and cycle: a rewrite of a file is modify + attrib + delete + create at once. The first change
+        # names the event, and every change is also set as a flag.
+        first = next(c for c in ("modify", "create", "delete", "attrib") if c in hit)
+        event = {"tag": path, "path": path, "change": first}
+        event.update({c: True for c in hit})
+        ret.append(event)
     return ret
