@@ -5,7 +5,7 @@ restore_workday_config:
   local.state.apply:
     - tgt: {{ data['id'] }}
     - arg:
-      - workday_config
+      - workday.workday_config
     - kwarg:
         queue: True
 {% endif %}
